@@ -95,6 +95,16 @@
       "I 7 livelli di rete": "The 7 network layers",
       "Utilizzo di python nel testing di un sistema": "Using Python to test a system",
 
+      // Testi aggiornati su GitHub
+      "Sono uno studente del dipartimento di matematica e informatica dell'Università Catania, il mio percorso di studi è orientato verso lo sviluppo software e Internet security. Ho maturato competenze attraverso corsi e progetti di Web e Mobile Development.":
+        "I am a student at the Department of Mathematics and Computer Science of the University of Catania; my studies focus on software development and Internet security. I have built my skills through courses and projects in Web and Mobile Development.",
+      "Test e validazione di sistemi e qualità del software. Validazione e sicurezza dei sistemi.":
+        "System testing and validation, and software quality. System validation and security.",
+      "Dove sono attualmente attivo": "Where I'm currently active",
+      "Sicurezza informatica": "Cybersecurity",
+      "Test e validazione della sicurezza di alcuni sistemi": "Security testing and validation of selected systems",
+      "Dashboard per il monitoraggio degli asteroidi": "Dashboard for monitoring asteroids",
+
       // Interfaccia
       "SCORRI": "SCROLL",
       "SCORRI DI LATO →": "SWIPE SIDEWAYS →",
@@ -190,6 +200,16 @@
       "I 7 livelli di rete": "Die 7 Netzwerkschichten",
       "Utilizzo di python nel testing di un sistema": "Python beim Testen eines Systems",
 
+      // Testi aggiornati su GitHub
+      "Sono uno studente del dipartimento di matematica e informatica dell'Università Catania, il mio percorso di studi è orientato verso lo sviluppo software e Internet security. Ho maturato competenze attraverso corsi e progetti di Web e Mobile Development.":
+        "Ich studiere am Fachbereich Mathematik und Informatik der Universität Catania; mein Studium ist auf Softwareentwicklung und Internetsicherheit ausgerichtet. Meine Kenntnisse habe ich in Kursen und Projekten der Web- und Mobile-Entwicklung erworben.",
+      "Test e validazione di sistemi e qualità del software. Validazione e sicurezza dei sistemi.":
+        "Test und Validierung von Systemen sowie Softwarequalität. Validierung und Sicherheit von Systemen.",
+      "Dove sono attualmente attivo": "Wo ich derzeit aktiv bin",
+      "Sicurezza informatica": "IT-Sicherheit",
+      "Test e validazione della sicurezza di alcuni sistemi": "Sicherheitstests und -validierung ausgewählter Systeme",
+      "Dashboard per il monitoraggio degli asteroidi": "Dashboard zur Überwachung von Asteroiden",
+
       // Interfaccia
       "SCORRI": "SCROLLEN",
       "SCORRI DI LATO →": "ZUR SEITE WISCHEN →",
@@ -234,11 +254,25 @@
     for (const [k, v] of Object.entries(DIZIONARIO[l])) maiuscole[l][k.toUpperCase()] = v.toUpperCase();
   }
 
+  // Confronto tollerante: ignora maiuscole/minuscole, spazi doppi e punto finale.
+  // Così "i 7 livelli di rete" trova anche "I 7 livelli di rete".
+  const norm = (t) => t.normalize("NFC").replace(/\s+/g, " ").trim().replace(/[.!;:]+$/, "").toLowerCase();
+  const indiceNorm = {};
+  for (const l of Object.keys(DIZIONARIO)) {
+    indiceNorm[l] = {};
+    for (const [k, v] of Object.entries(DIZIONARIO[l])) indiceNorm[l][norm(k)] = v;
+  }
+
   function traduci(testo) {
     if (lingua === "it") return testo;
     const dz = DIZIONARIO[lingua];
     if (dz[testo] !== undefined) return dz[testo];
     if (maiuscole[lingua][testo] !== undefined && testo === testo.toUpperCase()) return maiuscole[lingua][testo];
+    const n = norm(testo);
+    if (n && indiceNorm[lingua][n] !== undefined) {
+      const t = indiceNorm[lingua][n];
+      return testo === testo.toUpperCase() && /[A-ZÀ-Ý]/.test(testo) ? t.toUpperCase() : t;
+    }
     for (const [re, sost] of MODELLI[lingua]) if (re.test(testo)) return testo.replace(re, sost);
     // testi composti: "02 · FORMAZIONE", "RISORSE / GUIDA", "HTML · guida"
     for (const sep of [" · ", " / "]) {
@@ -255,9 +289,24 @@
     if (!originaleTesto.has(n)) originaleTesto.set(n, n.nodeValue);
     const orig = originaleTesto.get(n);
     const m = orig.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    const nuovo = m[2] ? m[1] + traduci(m[2]) + m[3] : orig;
+    const tradotto = m[2] ? traduci(m[2]) : "";
+    const nuovo = m[2] ? m[1] + tradotto + m[3] : orig;
     if (n.nodeValue !== nuovo) n.nodeValue = nuovo;
+    if (lingua !== "it" && m[2] && tradotto === m[2]) segnaMancante(m[2]);
   }
+
+  /* Testi rimasti in italiano: nella console del browser (F12) scrivi
+     testiNonTradotti()  per vedere quali righe aggiungere al DIZIONARIO.
+     Compaiono anche nomi propri e tecnologie (React, GitHub...): quelli ignorali. */
+  const mancanti = new Set();
+  function segnaMancante(t) {
+    if (/[a-zà-ú]{3,}/i.test(t) && /\s/.test(t.trim())) mancanti.add(t);
+  }
+  window.testiNonTradotti = () => {
+    const lista = [...mancanti];
+    console.log(lista.length ? lista.map((t) => `"${t}": "",`).join("\n") : "Tutto tradotto");
+    return lista;
+  };
 
   function traduciElemento(el) {
     for (const a of ATTRIBUTI) {
